@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"testing"
@@ -126,6 +127,10 @@ func testUnmarshal(t *testing.T, f testUnmarshalFunc, tests map[string]unmarshal
 type yamlToJSONTestcase struct {
 	yaml string
 	json string
+	// jsonAllow provides allowed alternate JSON representations.
+	// For the json v1->v2 transition, this is used to tolerate changes
+	// in how malformed input in munged.
+	jsonAllow []string
 	// By default we test that reversing the output == input. But if there is a
 	// difference in the reversed output, you can optionally specify it here.
 	yamlReverseOverwrite *string
@@ -162,8 +167,8 @@ func testYAMLToJSON(t *testing.T, f testYAMLToJSONFunc, tests map[string]yamlToJ
 			}
 
 			// Check it against the expected output.
-			if string(jsonBytes) != test.json {
-				t.Errorf("Failed to convert YAML to JSON, yaml: `%s`, expected json `%s`, got `%s`", test.yaml, test.json, string(jsonBytes))
+			if got := string(jsonBytes); got != test.json && !slices.Contains(test.jsonAllow, got) {
+				t.Errorf("Failed to convert YAML to JSON, yaml: `%s`, expected json `%s`, got `%s`", test.yaml, test.json, got)
 			}
 		})
 
@@ -747,8 +752,10 @@ func TestYAMLToJSON(t *testing.T) {
 			json: `[{"t":null}]`,
 		},
 		"binary data": {
-			yaml:                 "a: !!binary gIGC",
-			json:                 `{"a":"\ufffd\ufffd\ufffd"}`,
+			yaml: "a: !!binary gIGC",
+			json: `{"a":"\ufffd\ufffd\ufffd"}`,
+			// Go json/v2 emits U+FFFD as raw UTF-8 bytes rather than the \ufffd escape.
+			jsonAllow:            []string{"{\"a\":\"\ufffd\ufffd\ufffd\"}"},
 			yamlReverseOverwrite: strPtr("a: \ufffd\ufffd\ufffd\n"),
 		},
 
