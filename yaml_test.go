@@ -706,6 +706,11 @@ func TestYAMLToJSON(t *testing.T) {
 			json:                 `{"1.2":"a"}`,
 			yamlReverseOverwrite: strPtr("\"1.2\": a\n"),
 		},
+		"maximum unsigned integer key": {
+			yaml:                 "18446744073709551615: a",
+			json:                 `{"18446744073709551615":"a"}`,
+			yamlReverseOverwrite: strPtr("\"18446744073709551615\": a\n"),
+		},
 		"large integer key": {
 			yaml:                 "1000000000000000000000000000000000000: a",
 			json:                 `{"1e+36":"a"}`,

@@ -207,7 +207,7 @@ func convertToJSONableObject(yamlObj interface{}, jsonTarget *reflect.Value) (in
 		// these keys to strings.
 		//
 		// From my reading of go-yaml v2 (specifically the resolve function),
-		// keys can only have the types string, int, int64, float64, binary
+		// keys can only have the types string, int, int64, uint64, float64, binary
 		// (unsupported), or null (unsupported).
 		strMap := make(map[string]interface{})
 		for k, v := range typedYAMLObj {
@@ -223,6 +223,8 @@ func convertToJSONableObject(yamlObj interface{}, jsonTarget *reflect.Value) (in
 				// architecture is 32-bit and the key's value is between 32-bit
 				// and 64-bit. Otherwise the key type will simply be int.
 				keyString = strconv.FormatInt(typedKey, 10)
+			case uint64:
+				keyString = strconv.FormatUint(typedKey, 10)
 			case float64:
 				// Stolen from go-yaml to use the same conversion to string as
 				// the go-yaml library uses to convert float to string when
